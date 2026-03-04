@@ -1,0 +1,10 @@
+# ignore the data folders
+data/
+venv/
+
+#Ignore the heavy trained models
+*.h5
+*.keras
+
+# Ignore python cache
+__pycache__/
