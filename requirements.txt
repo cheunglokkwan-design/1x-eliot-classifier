@@ -1,0 +1,3 @@
+tensorflow>=2.16   # use tensorflow-cpu on machines without a GPU
+pillow
+numpy
