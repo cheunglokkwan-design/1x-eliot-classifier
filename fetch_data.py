@@ -44,6 +44,17 @@ def download(url, dest):
     os.replace(tmp, dest)
 
 
+def ensure_jpeg(path):
+    """A few iNat uploads are PNG/GIF; re-encode them so every file is a real
+    RGB JPEG (TensorFlow's loader chokes on animated GIFs and alpha channels)."""
+    from PIL import Image
+    with Image.open(path) as im:
+        if im.format == "JPEG" and im.mode == "RGB":
+            return
+        rgb = im.convert("RGB")
+    rgb.save(path, "JPEG", quality=92)
+
+
 def fetch_range(url, start, end, tries=5):
     for attempt in range(tries):
         try:
@@ -213,6 +224,7 @@ def main():
         dest = os.path.join(d, f"{photo_id}.jpg")
         if not os.path.exists(dest):
             download(f"{BUCKET}/photos/{photo_id}/medium.{ext}", dest)
+            ensure_jpeg(dest)
         return {"path": os.path.relpath(dest, args.out), "label": label, "split": split,
                 "photo_id": photo_id, "observer_id": observer, "license": license_,
                 "source": f"https://www.inaturalist.org/photos/{photo_id}"}
