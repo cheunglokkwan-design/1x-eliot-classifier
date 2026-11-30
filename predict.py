@@ -47,13 +47,24 @@ def grad_cam(model, x, class_idx):
     return cam / (cam.max() + 1e-8)
 
 
+def colormap(h):
+    """0 -> dark blue, 0.5 -> green/yellow, 1 -> red (a small 'jet'-style ramp)."""
+    r = np.clip(1.5 - np.abs(4 * h - 3), 0, 1)
+    g = np.clip(1.5 - np.abs(4 * h - 2), 0, 1)
+    b = np.clip(1.5 - np.abs(4 * h - 1), 0, 1)
+    return np.stack([r, g, b], -1) * 255
+
+
 def overlay(img, cam):
+    """Original photo on the left, photo + heatmap on the right."""
     heat = Image.fromarray(np.uint8(cam * 255)).resize(img.size, Image.BILINEAR)
     h = np.asarray(heat, dtype=np.float32) / 255.0
-    colour = np.stack([h, h * 0.35, 1.0 - h], -1) * 255  # blue (ignored) -> red (important)
     base = np.asarray(img, dtype=np.float32)
-    mixed = base * (1 - 0.45 * h[..., None]) + colour * 0.45 * h[..., None]
-    return Image.fromarray(np.uint8(np.clip(mixed, 0, 255)))
+    mixed = Image.fromarray(np.uint8(np.clip(0.5 * base + 0.5 * colormap(h), 0, 255)))
+    out = Image.new("RGB", (img.width * 2 + 8, img.height), "white")
+    out.paste(img, (0, 0))
+    out.paste(mixed, (img.width + 8, 0))
+    return out
 
 
 def main():
