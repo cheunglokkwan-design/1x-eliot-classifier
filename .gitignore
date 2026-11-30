@@ -8,3 +8,6 @@ venv/
 
 # Ignore python cache
 __pycache__/
+# local experiment runs
+models_v*/
+*_explained.jpg
