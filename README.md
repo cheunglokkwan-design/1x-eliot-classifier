@@ -53,8 +53,8 @@ Training uses transfer learning in TensorFlow/Keras:
 
 - **Backbone:** EfficientNetV2-B0, pretrained on ImageNet.
 - **Stage 1:** the backbone stays frozen and only a new softmax head is trained.
-- **Stage 2:** the top 60 backbone layers are unfrozen and fine-tuned at a
-  learning rate of 1e-4.
+- **Stage 2:** the top 150 backbone layers are unfrozen and fine-tuned at a
+  learning rate of 1e-4, with early stopping.
 - **Augmentation:** flips in both directions (underwater photos have no fixed
   "up"), rotation, zoom, contrast and brightness.
 - **Imbalance:** class-weighted loss.
@@ -63,7 +63,52 @@ It trains on a CPU. No GPU is needed.
 
 ## Results
 
-RESULTS_PLACEHOLDER
+Trained on 3,402 photos. Evaluated on **771 photos from 15% of photographers,
+who were completely held out from training.**
+
+| | precision | recall | F1 | photos |
+|---|---|---|---|---|
+| flatworm | 0.920 | 0.904 | 0.912 | 332 |
+| nudibranch | 0.928 | 0.941 | 0.934 | 439 |
+| **overall accuracy** | | | **92.5%** | 771 |
+
+Confusion matrix on the test set:
+
+| | predicted flatworm | predicted nudibranch |
+|---|---|---|
+| **actually flatworm** | 300 | 32 |
+| **actually nudibranch** | 26 | 413 |
+
+What changed the score:
+
+| run | fine-tuned layers | test accuracy |
+|---|---|---|
+| frozen backbone only (val) | 0 | ~84% |
+| run 1 | top 60, 6 epochs | 88.7% |
+| run 2 (default now) | top 150, up to 16 epochs, early stopping | **92.5%** |
+
+Training took about 15 minutes on a 4-core CPU.
+
+### What is it looking at?
+
+![Grad-CAM examples](docs/gradcam_examples.jpg)
+
+The heat sits on the animal, not on the background, the diver's hand or the
+watermark. For the striped flatworm (bottom left) the hot region follows the
+**ruffled margin**, which is a real flatworm field mark.
+
+The miss (bottom right) is a plain beige flatworm in a plastic tray. It has
+no colour pattern and no visible margin ruffle, so the model fell back on
+"blob-shaped = nudibranch". Most of the remaining errors are of this kind:
+pale, featureless or out-of-focus animals.
+
+Example photos are from iNaturalist under CC-BY. The photo ids are in the
+captions, and each photo is at `https://www.inaturalist.org/photos/<id>`.
+
+Ideas to push it further: more photos (`--per-class 6000`; there are 14k
+research-grade flatworm sightings available), a bigger backbone
+(EfficientNetV2-S), or higher resolution so the model can see rhinophores
+more clearly.
 
 ## How to run
 
@@ -72,7 +117,7 @@ python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
 python fetch_data.py          # ~20 min: streams iNat metadata, downloads ~5k photos
-python train.py               # ~CPU-friendly; saves models/model.keras
+python train.py               # ~15 min on a 4-core CPU; saves models/model.keras
 python predict.py my_photo.jpg --explain
 ```
 

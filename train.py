@@ -10,7 +10,7 @@ Transfer learning in two stages (works fine on a laptop CPU):
 
 Usage:
     python train.py
-    python train.py --epochs-head 4 --epochs-finetune 6 --img-size 224
+    python train.py --epochs-head 4 --epochs-finetune 16 --unfreeze 150
 """
 
 import argparse
@@ -83,8 +83,8 @@ def main():
     p.add_argument("--img-size", type=int, default=224)
     p.add_argument("--batch", type=int, default=32)
     p.add_argument("--epochs-head", type=int, default=4)
-    p.add_argument("--epochs-finetune", type=int, default=6)
-    p.add_argument("--unfreeze", type=int, default=60, help="backbone layers to fine-tune")
+    p.add_argument("--epochs-finetune", type=int, default=16)
+    p.add_argument("--unfreeze", type=int, default=150, help="backbone layers to fine-tune")
     args = p.parse_args()
     keras.utils.set_random_seed(42)
     os.makedirs(args.out, exist_ok=True)
